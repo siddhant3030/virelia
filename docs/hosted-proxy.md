@@ -50,6 +50,11 @@ persistent disk, so nothing depends on local files.
 
 `--audit /dev/stdout` sends hash-only audit events to the platform log.
 
+HTTP mode is **stateless**: claude.ai spreads its requests across many
+hosts and doesn't always send the MCP session header, and a stateful server
+rejects those, so tool calls hang. Stateless also means a restart drops no
+MCP sessions.
+
 ### Auth is not optional off-loopback
 
 A hosted proxy hands out upstream data to whoever can reach it. Binding to

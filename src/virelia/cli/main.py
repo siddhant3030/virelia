@@ -209,6 +209,10 @@ def _proxy(args: argparse.Namespace) -> int:
         path=args.path,
         show_banner=False,
         allowed_hosts=hosted.allowed_hosts() or None,
+        # claude.ai fans requests out across many egress hosts and doesn't
+        # always carry the Mcp-Session-Id; a stateful server 400s those and
+        # tool calls hang. Stateless also survives restarts on free hosts.
+        stateless_http=True,
     )
     return 0
 

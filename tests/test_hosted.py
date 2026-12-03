@@ -226,3 +226,16 @@ class TestHttpEndToEnd:
         dump = json.dumps(result.structured_content or {})
         assert "2345 6789 0124" not in dump
         assert "[BLOCKED:ngo-default/govt-financial-block]" in dump
+
+    def test_sessionless_request_is_served(self, http_proxy):
+        """claude.ai may send a request with no Mcp-Session-Id; it must not 400."""
+        import httpx
+
+        response = httpx.post(
+            f"{http_proxy}/mcp",
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            headers={"Accept": "application/json, text/event-stream"},
+            timeout=10,
+        )
+        assert response.status_code == 200
+        assert "get_beneficiary" in response.text
