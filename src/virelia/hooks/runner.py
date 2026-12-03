@@ -31,7 +31,11 @@ def data_dir() -> Path:
 
 
 def hmac_salt() -> bytes:
-    """Persistent random salt so audit HMACs correlate across hook processes."""
+    """Persistent random salt so audit HMACs correlate across hook processes.
+    VIRELIA_HMAC_SALT pins it where the data dir doesn't persist (hosted proxy)."""
+    pinned = os.environ.get("VIRELIA_HMAC_SALT", "")
+    if pinned:
+        return pinned.encode()
     path = data_dir() / "salt"
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

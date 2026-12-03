@@ -382,6 +382,7 @@ result = engine.scan(rows, source="get_beneficiaries", direction="result")
 | [Architecture](docs/architecture.md) | engine internals, scan pipeline, performance posture |
 | [LangChain & agents](docs/langchain.md) | agent middleware, `Guard`, LCEL runnables, trust boundary |
 | [Claude Code plugin](docs/claude-plugin.md) | the three guards, per-guard config, proxy setup |
+| [Hosted proxy](docs/hosted-proxy.md) | serve the proxy over HTTP as a claude.ai connector; free Render deploy |
 | [Policy schema](docs/policy-schema.md) | full YAML reference for rules, actions, matching |
 | [Policy packs](docs/policy-packs.md) | draft DPDP / GDPR / HIPAA-lite presets compared |
 | [Threat model](docs/threat-model.md) | what virelia defends against — and what it doesn't |

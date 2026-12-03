@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import argparse
-import json
+import os
 import sys
 from pathlib import Path
-
-import yaml
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,12 +33,28 @@ def main(argv: list[str] | None = None) -> int:
     scan_p.add_argument("--scope", default=None, help="vault scope (default: 'default')")
 
     proxy_p = sub.add_parser(
-        "proxy", help="run a masking MCP proxy over upstream servers (stdio)"
+        "proxy", help="run a masking MCP proxy over upstream servers (stdio or HTTP)"
     )
     proxy_p.add_argument(
-        "--config", required=True, help="JSON/YAML file with an mcpServers mapping"
+        "--config",
+        help="JSON/YAML file with an mcpServers mapping (default: $VIRELIA_UPSTREAMS)",
     )
-    proxy_p.add_argument("--policy", default="personal", help="preset name or YAML path")
+    proxy_p.add_argument(
+        "--policy",
+        default=os.environ.get("VIRELIA_POLICY", "personal"),
+        help="preset name or YAML path (default: $VIRELIA_POLICY or personal)",
+    )
+    proxy_p.add_argument(
+        "--transport", choices=["stdio", "http"], default="stdio",
+        help="stdio for local clients; http to serve a remote connector "
+        "(auth via VIRELIA_AUTH, see docs/hosted-proxy.md)",
+    )
+    proxy_p.add_argument("--host", default="127.0.0.1", help="HTTP bind address")
+    proxy_p.add_argument(
+        "--port", type=int, default=int(os.environ.get("PORT", "8000")),
+        help="HTTP port (default: $PORT or 8000)",
+    )
+    proxy_p.add_argument("--path", default="/mcp", help="HTTP endpoint path")
     proxy_p.add_argument(
         "--scan-arguments", action="store_true", help="also scrub tool arguments"
     )
@@ -161,14 +175,19 @@ def _proxy(args: argparse.Namespace) -> int:
     # stdio mode: stdout is the MCP protocol channel — logs go to stderr.
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
 
+    from virelia.adapters import hosted
     from virelia.adapters.proxy import build_proxy
     from virelia.audit import open_sink
     from virelia.hooks.config import resolve_policy
     from virelia.hooks.runner import hmac_salt
 
-    path = Path(args.config)
-    text = path.read_text()
-    config = yaml.safe_load(text) if path.suffix in (".yaml", ".yml") else json.loads(text)
+    http = args.transport == "http"
+    try:
+        config = hosted.load_upstreams(args.config)
+        auth = hosted.build_auth(args.host) if http else None
+    except hosted.HostedConfigError as err:
+        print(f"virelia proxy: {err}", file=sys.stderr)
+        return 2
     proxy = build_proxy(
         config,
         resolve_policy(args.policy),
@@ -177,8 +196,20 @@ def _proxy(args: argparse.Namespace) -> int:
         hmac_salt=hmac_salt(),
         name=args.name,
         vault=_open_vault(args),
+        auth=auth,
     )
-    proxy.run()
+    if not http:
+        proxy.run()
+        return 0
+    hosted.add_health_route(proxy)
+    proxy.run(
+        transport="http",
+        host=args.host,
+        port=args.port,
+        path=args.path,
+        show_banner=False,
+        allowed_hosts=hosted.allowed_hosts() or None,
+    )
     return 0
 
 

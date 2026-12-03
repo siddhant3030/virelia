@@ -1,0 +1,26 @@
+# Render Blueprint for the hosted virelia proxy (free plan) — see docs/hosted-proxy.md.
+# Ships pointed at the fake-data demo upstream; swap VIRELIA_UPSTREAMS for real servers.
+services:
+  - type: web
+    name: virelia-proxy
+    runtime: docker
+    plan: free
+    dockerCommand: virelia proxy --transport http --host 0.0.0.0
+    healthCheckPath: /healthz
+    envVars:
+      - key: VIRELIA_POLICY
+        value: ngo-default
+      - key: VIRELIA_AUTH
+        value: google
+      - key: VIRELIA_ALLOWED_DOMAINS
+        value: projecttech4dev.org
+      - key: VIRELIA_GOOGLE_CLIENT_ID
+        sync: false
+      - key: VIRELIA_GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: VIRELIA_JWT_SIGNING_KEY
+        generateValue: true
+      - key: VIRELIA_HMAC_SALT
+        generateValue: true
+      - key: VIRELIA_UPSTREAMS
+        value: '{"mcpServers": {"demo": {"command": "python", "args": ["/app/examples/demo_upstream.py"]}}}'

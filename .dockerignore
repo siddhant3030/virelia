@@ -4,3 +4,4 @@
 !LICENSE
 !src/
 src/**/__pycache__/
+!examples/demo_upstream.py
